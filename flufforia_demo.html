@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Flufforia – Demo</title>
+  <style>
+    :root{
+      --bg: linear-gradient(135deg,#fde1ff,#e0f3ff 40%,#e8ffe6);
+      --card:#ffffffcc;
+      --text:#1a1a1a;
+      --accent:#8a5cf6;
+      --accent2:#ff6ec7;
+      --ok:#1aa37a;
+      --warn:#e58f00;
+      --bad:#e03f4f;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, "Noto Sans", Ubuntu, Cantarell, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      color:var(--text);
+      background: var(--bg);
+      min-height:100vh;
+      display:flex; align-items:center; justify-content:center;
+    }
+    .app{
+      width:min(720px, 100%); padding:16px;
+    }
+    .card{
+      background:var(--card); border-radius:20px; padding:16px; backdrop-filter: blur(6px);
+      box-shadow: 0 10px 30px rgba(0,0,0,.12);
+    }
+    h1{margin:0 0 6px;font-weight:800; letter-spacing:.3px}
+    .subtitle{opacity:.8; margin-bottom:12px}
+    .row{display:flex; gap:12px; flex-wrap:wrap}
+    .col{flex:1; min-width:240px}
+    .btn{
+      appearance:none; border:none; padding:12px 14px; border-radius:14px; font-weight:700; cursor:pointer;
+      background:linear-gradient(145deg,var(--accent),var(--accent2));
+      color:white; box-shadow: 0 6px 16px rgba(0,0,0,.18);
+    }
+    .btn.secondary{background:#f2f2ff; color:#4a3fb0}
+    .btn.ghost{background:transparent; border:2px solid #dad7ff; color:#4a3fb0}
+    .grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px}
+    .stack{display:flex; flex-direction:column; gap:10px}
+    .center{display:flex; align-items:center; justify-content:center}
+    .pet-wrap{position:relative; width:100%; aspect-ratio:1/1; border-radius:20px; background: radial-gradient(ellipse at 60% 20%, #ffffffcc, #ffffff88 40%, #ffffff40 70%, transparent 90%); overflow:hidden}
+    /* Simple SVG container */
+    .pet-svg{width:82%; max-width:420px}
+    .badge{
+      display:inline-block; padding:6px 10px; border-radius:999px; font-size:12px; font-weight:700;
+      background:#fff; border:1px dashed #d2d2ff; color:#5a53aa
+    }
+    .stat{background:#fff; border-radius:12px; padding:10px; display:flex; align-items:center; gap:10px}
+    .bar{flex:1; height:10px; border-radius:8px; background:#f0f0ff; overflow:hidden}
+    .bar > i{display:block; height:100%; background:linear-gradient(90deg,#89f7fe,#66a6ff)}
+    .small{font-size:12px; opacity:.8}
+    .lang-switch{display:flex; gap:8px; align-items:center}
+    .chip{padding:8px 10px; border-radius:10px; background:#fff; border:1px solid #eae9ff; cursor:pointer}
+    .chip.active{background:#4a3fb0; color:#fff; border-color:#4a3fb0}
+    .footer{margin-top:10px; text-align:center; font-size:12px; opacity:.7}
+    .hidden{display:none !important}
+    .selects{display:flex; gap:8px; flex-wrap:wrap}
+    .selects .chip{user-select:none}
+    .toast{
+      position:fixed; left:50%; bottom:18px; transform:translateX(-50%);
+      background:#111; color:#fff; padding:10px 14px; border-radius:12px; font-size:14px; opacity:.95; box-shadow:0 6px 20px rgba(0,0,0,.35);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div id="view-start" class="card stack">
+      <div class="row" style="align-items:center; gap:8px;">
+        <div class="col">
+          <h1>Flufforia</h1>
+          <div class="subtitle" id="t_tag">Magic Pets – demo</div>
+          <div class="lang-switch">
+            <div class="chip" data-lang="pl">🇵🇱 Polski</div>
+            <div class="chip" data-lang="en">🇬🇧 English</div>
+          </div>
+        </div>
+        <div class="col center">
+          <!-- cute header badge -->
+          <span class="badge" id="t_badge">Wybierz pupila i zacznij!</span>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="col stack">
+          <b id="t_pet">Twój pupil</b>
+          <div class="selects" id="petSelect">
+            <div class="chip active" data-pet="dog">🐶 Pies</div>
+            <div class="chip" data-pet="cat">🐱 Kot</div>
+          </div>
+
+          <b id="t_fur">Futerko</b>
+          <div class="selects" id="furSelect">
+            <div class="chip active" data-fur="smooth" id="t_smooth">Gładkie</div>
+            <div class="chip" data-fur="fluffy" id="t_fluffy">Puchate</div>
+            <div class="chip" data-fur="sparkly" id="t_sparkly">Brokat</div>
+          </div>
+
+          <b id="t_bg">Kolor tła</b>
+          <div class="selects" id="bgSelect">
+            <div class="chip active" data-bg="#fff4fb">🍓 Różowe</div>
+            <div class="chip" data-bg="#f3fff5">🍏 Zielone</div>
+            <div class="chip" data-bg="#f0f6ff">🫐 Błękit</div>
+            <div class="chip" data-bg="#fbf5ff">🍇 Fiolet</div>
+          </div>
+        </div>
+
+        <div class="col center">
+          <div class="pet-wrap center">
+            <svg class="pet-svg" viewBox="0 0 300 300" id="petSvg" aria-label="pet">
+              <!-- body -->
+              <defs>
+                <radialGradient id="furGrad" cx="50%" cy="35%" r="65%">
+                  <stop offset="0%" stop-color="#ffffff"/>
+                  <stop offset="100%" stop-color="#ffd5f6"/>
+                </radialGradient>
+                <filter id="sparkle">
+                  <feTurbulence baseFrequency="0.7" numOctaves="1" result="noise" seed="3"/>
+                  <feColorMatrix type="saturate" values="0"/>
+                  <feComposite operator="in" in2="SourceGraphic"/>
+                </filter>
+              </defs>
+              <circle cx="150" cy="170" r="90" fill="url(#furGrad)" stroke="#efc1ff" stroke-width="4"/>
+              <!-- ears -->
+              <circle cx="95" cy="85" r="30" fill="url(#furGrad)" stroke="#efc1ff" stroke-width="4"/>
+              <circle cx="205" cy="85" r="30" fill="url(#furGrad)" stroke="#efc1ff" stroke-width="4"/>
+              <!-- eyes -->
+              <circle cx="120" cy="160" r="12" fill="#2b2250"/>
+              <circle cx="180" cy="160" r="12" fill="#2b2250"/>
+              <!-- nose -->
+              <ellipse cx="150" cy="185" rx="12" ry="9" fill="#4b3a7a"/>
+              <!-- mouth -->
+              <path d="M140 198 Q150 205 160 198" stroke="#4b3a7a" stroke-width="4" fill="none" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="row" style="justify-content:flex-end">
+        <button id="startBtn" class="btn"><span id="t_start">Zacznij przygodę</span> ✨</button>
+      </div>
+    </div>
+
+    <!-- GAME VIEW -->
+    <div id="view-game" class="card stack hidden">
+      <div class="row" style="align-items:center">
+        <div class="col">
+          <h1>Flufforia</h1>
+          <div class="small" id="stageLabel">👶 Maluszek</div>
+        </div>
+        <div class="col" style="text-align:right">
+          <span class="badge" id="clockLabel">--:--</span>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col center">
+          <div class="pet-wrap center" id="playArea">
+            <svg class="pet-svg" viewBox="0 0 300 300" id="petSvg2" aria-label="pet">
+              <!-- same as start, will recolor dynamically -->
+              <defs>
+                <radialGradient id="furGrad2" cx="50%" cy="35%" r="65%">
+                  <stop offset="0%" stop-color="#ffffff"/>
+                  <stop offset="100%" stop-color="#ffd5f6"/>
+                </radialGradient>
+              </defs>
+              <circle cx="150" cy="170" r="90" fill="url(#furGrad2)" stroke="#efc1ff" stroke-width="4"/>
+              <circle cx="95" cy="85" r="30" fill="url(#furGrad2)" stroke="#efc1ff" stroke-width="4"/>
+              <circle cx="205" cy="85" r="30" fill="url(#furGrad2)" stroke="#efc1ff" stroke-width="4"/>
+              <circle cx="120" cy="160" r="12" fill="#2b2250"/>
+              <circle cx="180" cy="160" r="12" fill="#2b2250"/>
+              <ellipse cx="150" cy="185" rx="12" ry="9" fill="#4b3a7a"/>
+              <path d="M140 198 Q150 205 160 198" stroke="#4b3a7a" stroke-width="4" fill="none" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+        <div class="col stack">
+          <div class="stat"><span>🍽️ <b id="t_food">Najedzenie</b></span><div class="bar"><i id="barFood" style="width:80%"></i></div></div>
+          <div class="stat"><span>🧼 <b id="t_clean">Czystość</b></span><div class="bar"><i id="barClean" style="width:80%"></i></div></div>
+          <div class="stat"><span>🎾 <b id="t_fun">Zabawa</b></span><div class="bar"><i id="barFun" style="width:80%"></i></div></div>
+          <div class="row">
+            <button class="btn secondary" id="feedBtn">🍎 <span id="t_feed">Nakarm</span></button>
+            <button class="btn secondary" id="washBtn">🛁 <span id="t_wash">Umyj</span></button>
+            <button class="btn secondary" id="playBtn">🧶 <span id="t_play">Pobaw</span></button>
+          </div>
+          <div class="row">
+            <button class="btn ghost" id="renameBtn">✏️ <span id="t_rename">Zmień imię</span></button>
+            <button class="btn ghost" id="resetBtn">♻️ <span id="t_reset">Nowa gra</span></button>
+          </div>
+          <div class="small" id="tipLabel">💡 Pupil rośnie z czasem i opieką (szybka wersja demo).</div>
+        </div>
+      </div>
+      <div class="footer">© Flufforia – demo offline (jednoplikowe). Zapis w przeglądarce iPhone/Chrome/Safari.</div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden">Saved</div>
+
+<script>
+(function(){
+  const $ = sel => document.querySelector(sel);
+  const $$ = sel => document.querySelectorAll(sel);
+  const state = {
+    lang:'pl',
+    pet:'dog',
+    fur:'smooth',
+    bg:'#fff4fb',
+    name:'Pupil',
+    food:80, clean:80, fun:80,
+    startAt: Date.now(),
+    lastTick: Date.now()
+  };
+  const STR = {
+    pl:{
+      tag:'Magic Pets – demo',
+      badge:'Wybierz pupila i zacznij!',
+      pet:'Twój pupil',
+      fur:'Futerko',
+      smooth:'Gładkie',
+      fluffy:'Puchate',
+      sparkly:'Brokat',
+      bg:'Kolor tła',
+      start:'Zacznij przygodę',
+      food:'Najedzenie',
+      clean:'Czystość',
+      fun:'Zabawa',
+      feed:'Nakarm',
+      wash:'Umyj',
+      play:'Pobaw',
+      rename:'Zmień imię',
+      reset:'Nowa gra',
+      tip:'💡 Pupil rośnie z czasem i opieką (szybka wersja demo).',
+      promptName:'Jak nazwiesz swojego pupila?',
+      stages:['👶 Maluszek','🧒 Podrostek','🧑 Dorosły']
+    },
+    en:{
+      tag:'Magic Pets – demo',
+      badge:'Pick a pet and start!',
+      pet:'Your pet',
+      fur:'Fur',
+      smooth:'Smooth',
+      fluffy:'Fluffy',
+      sparkly:'Sparkly',
+      bg:'Background',
+      start:'Start adventure',
+      food:'Hunger',
+      clean:'Cleanliness',
+      fun:'Fun',
+      feed:'Feed',
+      wash:'Wash',
+      play:'Play',
+      rename:'Rename',
+      reset:'New game',
+      tip:'💡 Your pet grows with time & care (fast demo).',
+      promptName:'What is your pet’s name?',
+      stages:['👶 Baby','🧒 Tween','🧑 Adult']
+    }
+  };
+
+  function save(){
+    localStorage.setItem('flufforiaSave', JSON.stringify(state));
+    showToast(state.lang==='pl'?'Zapisano':'Saved');
+  }
+  function load(){
+    try{
+      const s = JSON.parse(localStorage.getItem('flufforiaSave'));
+      if(s && typeof s === 'object'){
+        Object.assign(state, s);
+      }
+    }catch(e){}
+  }
+  function setLang(l){
+    state.lang = l;
+    const t = STR[l];
+    $('#t_tag').textContent = t.tag;
+    $('#t_badge').textContent = t.badge;
+    $('#t_pet').textContent = t.pet;
+    $('#t_fur').textContent = t.fur;
+    $('#t_smooth').textContent = t.smooth;
+    $('#t_fluffy').textContent = t.fluffy;
+    $('#t_sparkly').textContent = t.sparkly;
+    $('#t_bg').textContent = t.bg;
+    $('#t_start').textContent = t.start;
+    $('#t_food').textContent = t.food;
+    $('#t_clean').textContent = t.clean;
+    $('#t_fun').textContent = t.fun;
+    $('#t_feed').textContent = t.feed;
+    $('#t_wash').textContent = t.wash;
+    $('#t_play').textContent = t.play;
+    $('#t_rename').textContent = t.rename;
+    $('#t_reset').textContent = t.reset;
+    $('#tipLabel').textContent = t.tip;
+    updateStageLabel();
+  }
+  function updateStageLabel(){
+    const t = STR[state.lang];
+    const ageMin = Math.floor((Date.now() - state.startAt)/60000);
+    let idx = 0;
+    if(ageMin >= 3 && ageMin < 8) idx = 1; // fast demo thresholds
+    if(ageMin >= 8) idx = 2;
+    $('#stageLabel').textContent = t.stages[idx] + ` • ${state.name}`;
+  }
+  function recolorPet(svgId){
+    const svg = $(svgId);
+    const stops = svg.querySelectorAll('radialGradient stop');
+    // Base colors by pet type & fur
+    let base = '#ffd5f6', outline = '#efc1ff';
+    if(state.pet==='dog') { base = '#d5f6ff'; outline = '#aee5ff'; }
+    if(state.fur==='fluffy') base = shade(base, -8);
+    if(state.fur==='sparkly') base = shade(base, 8);
+    stops[1].setAttribute('stop-color', base);
+    svg.querySelectorAll('circle,ellipse,path').forEach(el=>{
+      if(el.getAttribute('stroke')) el.setAttribute('stroke', outline);
+    });
+  }
+  function shade(hex, amt){
+    // simple hex shade
+    let col = hex.replace('#','');
+    if(col.length===3) col = col.split('').map(c=>c+c).join('');
+    let num = parseInt(col,16);
+    let r=(num>>16)+amt, g=(num>>8 & 0x00FF)+amt, b=(num & 0x0000FF)+amt;
+    r=Math.max(0,Math.min(255,r)); g=Math.max(0,Math.min(255,g)); b=Math.max(0,Math.min(255,b));
+    return '#'+(r<<16|g<<8|b).toString(16).padStart(6,'0');
+  }
+  function applyBg(){
+    document.querySelectorAll('.pet-wrap').forEach(el=>{
+      el.style.background = `radial-gradient(ellipse at 60% 20%, #ffffffcc, #ffffff88 40%, #ffffff40 70%, ${state.bg} 100%)`;
+    });
+  }
+  function updateBars(){
+    $('#barFood').style.width = state.food+'%';
+    $('#barClean').style.width = state.clean+'%';
+    $('#barFun').style.width = state.fun+'%';
+  }
+  function tick(){
+    const now = Date.now();
+    const deltaSec = (now - state.lastTick)/1000;
+    if(deltaSec>1){
+      const decayPerSec = 1/25; // fast demo: -1 every 25s
+      state.food = Math.max(0, Math.min(100, state.food - decayPerSec*deltaSec));
+      state.clean = Math.max(0, Math.min(100, state.clean - decayPerSec*deltaSec));
+      state.fun  = Math.max(0, Math.min(100, state.fun  - decayPerSec*deltaSec));
+      state.lastTick = now;
+      updateBars();
+      updateStageLabel();
+      localStorage.setItem('flufforiaSave', JSON.stringify(state)); // silent save
+    }
+    // clock label
+    const d = new Date();
+    $('#clockLabel').textContent = d.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+    requestAnimationFrame(tick);
+  }
+  function showToast(msg){
+    const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden');
+    setTimeout(()=>t.classList.add('hidden'), 1000);
+  }
+
+  // --- bind start view selects ---
+  $$('#petSelect .chip').forEach(el=>el.addEventListener('click',()=>{
+    $$('#petSelect .chip').forEach(c=>c.classList.remove('active'));
+    el.classList.add('active');
+    state.pet = el.getAttribute('data-pet');
+    recolorPet('#petSvg');
+  }));
+  $$('#furSelect .chip').forEach(el=>el.addEventListener('click',()=>{
+    $$('#furSelect .chip').forEach(c=>c.classList.remove('active'));
+    el.classList.add('active');
+    state.fur = el.getAttribute('data-fur');
+    recolorPet('#petSvg');
+  }));
+  $$('#bgSelect .chip').forEach(el=>el.addEventListener('click',()=>{
+    $$('#bgSelect .chip').forEach(c=>c.classList.remove('active'));
+    el.classList.add('active');
+    state.bg = el.getAttribute('data-bg');
+    applyBg();
+  }));
+
+  $('#startBtn').addEventListener('click',()=>{
+    // ask for name
+    const name = prompt(STR[state.lang].promptName, state.name);
+    if(name) state.name = name.slice(0,18);
+    // save start
+    state.startAt = Date.now();
+    state.lastTick = Date.now();
+    save();
+    // swap view
+    $('#view-start').classList.add('hidden');
+    $('#view-game').classList.remove('hidden');
+    recolorPet('#petSvg2'); applyBg(); updateBars(); setLang(state.lang);
+  });
+
+  // game buttons
+  $('#feedBtn').addEventListener('click',()=>{ state.food = Math.min(100, state.food+18); updateBars(); save(); });
+  $('#washBtn').addEventListener('click',()=>{ state.clean = Math.min(100, state.clean+18); updateBars(); save(); });
+  $('#playBtn').addEventListener('click',()=>{ state.fun = Math.min(100, state.fun+18); updateBars(); save(); });
+
+  $('#renameBtn').addEventListener('click',()=>{
+    const name = prompt(STR[state.lang].promptName, state.name);
+    if(name){ state.name = name.slice(0,18); save(); updateStageLabel(); }
+  });
+  $('#resetBtn').addEventListener('click',()=>{
+    if(confirm(state.lang==='pl'?'Zacząć od nowa?':'Start over?')){
+      localStorage.removeItem('flufforiaSave'); location.reload();
+    }
+  });
+
+  // language switch
+  $$('.lang-switch .chip').forEach(el=>el.addEventListener('click',()=>{
+    $$('.lang-switch .chip').forEach(c=>c.classList.remove('active'));
+    el.classList.add('active');
+    setLang(el.getAttribute('data-lang'));
+  }));
+
+  // init
+  load();
+  // set UI to saved values
+  setLang(state.lang);
+  // toggle active chips based on state
+  $$('#petSelect .chip').forEach(c=> c.classList.toggle('active', c.dataset.pet===state.pet));
+  $$('#furSelect .chip').forEach(c=> c.classList.toggle('active', c.dataset.fur===state.fur));
+  $$('#bgSelect .chip').forEach(c=> c.classList.toggle('active', c.dataset.bg===state.bg));
+  recolorPet('#petSvg'); applyBg();
+  // if already started before, jump to game
+  const hasSave = !!localStorage.getItem('flufforiaSave');
+  if(hasSave && state.startAt){
+    $('#view-start').classList.add('hidden');
+    $('#view-game').classList.remove('hidden');
+    recolorPet('#petSvg2'); applyBg(); updateBars(); setLang(state.lang);
+  }
+  tick();
+})();
+</script>
+</body>
+</html>
